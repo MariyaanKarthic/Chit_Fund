@@ -193,8 +193,8 @@ describe('http', () => {
   });
 
   it('accepts only private network addresses', () => {
-    for (const a of ['127.0.0.1', '::1', '::ffff:192.168.31.20', '10.1.2.3', '172.20.0.5', 'fe80::1']) expect(isPrivateAddress(a)).toBe(true);
-    for (const a of ['8.8.8.8', '172.32.0.1', '::ffff:49.204.1.1']) expect(isPrivateAddress(a)).toBe(false);
+    for (const a of ['127.0.0.1', '::1', '::ffff:192.168.31.20', '10.1.2.3', '172.20.0.5', 'fe80::1', '100.73.67.79', '::ffff:100.127.0.1']) expect(isPrivateAddress(a)).toBe(true);
+    for (const a of ['8.8.8.8', '172.32.0.1', '::ffff:49.204.1.1', '100.63.0.1', '100.128.0.1']) expect(isPrivateAddress(a)).toBe(false);
   });
 
   it('streams live changes to open screens', async () => {

@@ -26,6 +26,9 @@ export function isPrivateAddress(addr = '') {
   if (/^10\./.test(a) || /^192\.168\./.test(a) || /^169\.254\./.test(a)) return true;
   const m = a.match(/^172\.(\d+)\./);
   if (m && Number(m[1]) >= 16 && Number(m[1]) <= 31) return true;
+  // Tailscale (remote access for the owner's own signed-in devices): 100.64.0.0/10
+  const t = a.match(/^100\.(\d+)\./);
+  if (t && Number(t[1]) >= 64 && Number(t[1]) <= 127) return true;
   return /^(fe80|fc|fd)/i.test(a);
 }
 const isLoopback = (addr = '') => ['::1', '127.0.0.1'].includes(addr.replace(/^::ffff:/, '')) || addr.replace(/^::ffff:/, '').startsWith('127.');
