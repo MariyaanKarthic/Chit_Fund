@@ -85,6 +85,18 @@ async function readJson(req) {
 }
 
 
+/**
+ * The real device address. Requests through Tailscale's HTTPS address (https://<pc>.ts.net) reach this
+ * server from Tailscale on this same PC, which passes the phone's address in X-Forwarded-For. That header is
+ * trusted only from this PC, so a phone on the HTTPS address is never mistaken for the office PC itself.
+ */
+export function clientAddress(req) {
+  const sock = req.socket?.remoteAddress ?? '';
+  if (!isLoopback(sock)) return sock;
+  const fwd = String(req.headers?.['x-forwarded-for'] ?? '').split(',')[0].trim();
+  return fwd || sock;
+}
+
 const shortIp = (ip) => String(ip).replace(/^::ffff:/, '');
 /** Who did it, for the history log: "admin · Chrome on Android (10.75.182.40)". */
 const actor = (user, ip) => {
@@ -107,7 +119,7 @@ export function createAppServer({ store, distDir, port = 4173, host = '0.0.0.0',
   }, 25000);
 
   const server = http.createServer(async (req, res) => {
-    const ip = req.socket.remoteAddress ?? '';
+    const ip = clientAddress(req);
     try {
       if (!isPrivateAddress(ip)) return send(res, 403, 'Only devices on the office network can use Nila Chit.');
       const url = new URL(req.url ?? '/', 'http://local');

@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { askConfirm, showAlert } from './alerts';
-import { Calendar, CalendarDays, Camera, Crown, Eye, FileText, HandCoins, History as HistoryIcon, IndianRupee, LayoutDashboard, Trophy, Upload, UserPlus, ChartColumn, CirclePlus, Layers, PanelLeftClose, PanelLeftOpen, Pencil, Settings, Trash2, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { Calendar, CalendarDays, Camera, Crown, Eye, FileText, HandCoins, History as HistoryIcon, IndianRupee, LayoutDashboard, Trophy, Upload, UserPlus, ChartColumn, CirclePlus, Layers, Menu, PanelLeftClose, PanelLeftOpen, Pencil, Settings, Trash2, Users, Wallet, X, type LucideIcon } from 'lucide-react';
 import Dashboard from './Dashboard';
 import MemberReceipts from './MemberReceipts';
 import { HistoryButton, HistoryPage } from './History';
@@ -59,6 +59,19 @@ const NAV: { key: NavKey; label: string; icon: LucideIcon }[] = [
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
+/** Phone-width screen (same breakpoint as the CSS): the menu becomes a slide-in drawer. */
+const MOBILE_QUERY = '(max-width: 743px)';
+function useIsMobile() {
+  const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_QUERY);
+    const on = () => setMobile(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return mobile;
+}
+
 /** Collapsed or not, remembered on this computer. Narrow windows start collapsed. */
 function useSidebarCollapsed(): [boolean, (v: boolean) => void] {
   const [collapsed, setCollapsed] = useState(() => {
@@ -98,12 +111,38 @@ export default function App() {
 
 function Workspace() {
   const [view, setView] = useState<View>({ page: 'dashboard' });
-  const [collapsed, setCollapsed] = useSidebarCollapsed();
+  const [desktopCollapsed, setCollapsed] = useSidebarCollapsed();
+  const mobile = useIsMobile();
+  const [menuOpen, setMenuOpenState] = useState(false);
+  const setMenuOpen = (v: boolean) => {
+    setMenuOpenState(v);
+    document.body.style.overflow = v ? 'hidden' : '';
+  };
+  // Phones: the menu is a drawer, always shown full width; the desktop collapse setting does not apply.
+  const collapsed = !mobile && desktopCollapsed;
   const activeNav: NavKey = view.page === 'group' || view.page === 'member' ? 'groups' : view.page === 'receipts' ? 'collections' : view.page;
-  const Toggle = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const Toggle = mobile ? X : collapsed ? PanelLeftOpen : PanelLeftClose;
+  const activeLabel = NAV.find((n) => n.key === activeNav)?.label ?? '';
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+  useEffect(() => {
+    if (!mobile && menuOpen) setMenuOpen(false);
+  }, [mobile]);
   return (
     <div className={`layout ${collapsed ? 'collapsed' : ''}`}>
-      <aside className="sidebar" aria-label="Main menu">
+      <header className="mobile-bar">
+        <button type="button" className="mobile-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="main-menu">
+          <Menu size={22} strokeWidth={1.75} aria-hidden />
+        </button>
+        <img className="mobile-bar-logo" src="./brand/nila-chit-icon.svg" alt="Nila Chit" width={28} height={28} />
+        <span className="mobile-bar-title">{activeLabel}</span>
+      </header>
+      <div className={`drawer-backdrop ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden />
+      <aside id="main-menu" className={`sidebar ${menuOpen ? 'open' : ''}`} aria-label="Main menu">
         <div className="sidebar-top">
           <div className="brand" title="Nila Chit">
             {collapsed ? (
@@ -115,10 +154,10 @@ function Workspace() {
           <button
             type="button"
             className="sidebar-toggle"
-            onClick={() => setCollapsed(!collapsed)}
-            aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
-            aria-expanded={!collapsed}
-            title={collapsed ? 'Expand menu' : 'Collapse menu'}
+            onClick={() => (mobile ? setMenuOpen(false) : setCollapsed(!collapsed))}
+            aria-label={mobile ? 'Close menu' : collapsed ? 'Expand menu' : 'Collapse menu'}
+            aria-expanded={mobile ? menuOpen : !collapsed}
+            title={mobile ? 'Close menu' : collapsed ? 'Expand menu' : 'Collapse menu'}
           >
             <Toggle size={20} strokeWidth={1.75} aria-hidden />
           </button>
@@ -132,7 +171,11 @@ function Workspace() {
               aria-current={activeNav === key ? 'page' : undefined}
               aria-label={collapsed ? label : undefined}
               title={collapsed ? label : undefined}
-              onClick={() => setView({ page: key } as View)}
+              onClick={() => {
+                setView({ page: key } as View);
+                setMenuOpen(false);
+                window.scrollTo(0, 0);
+              }}
             >
               <Icon size={20} strokeWidth={1.75} aria-hidden />
               <span className="nav-label">{label}</span>

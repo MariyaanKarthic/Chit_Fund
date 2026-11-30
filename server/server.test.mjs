@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore } from './store.mjs';
-import { createAppServer, isPrivateAddress } from './http.mjs';
+import { clientAddress, createAppServer, isPrivateAddress } from './http.mjs';
 
 const nila = { type: 'bid', members: 3, months: 3, organiserMonth: 2, startPayment: 6400, paymentStep: 200, organiserPayment: 10000 };
 
@@ -195,6 +195,14 @@ describe('http', () => {
   it('accepts only private network addresses', () => {
     for (const a of ['127.0.0.1', '::1', '::ffff:192.168.31.20', '10.1.2.3', '172.20.0.5', 'fe80::1', '100.73.67.79', '::ffff:100.127.0.1']) expect(isPrivateAddress(a)).toBe(true);
     for (const a of ['8.8.8.8', '172.32.0.1', '::ffff:49.204.1.1', '100.63.0.1', '100.128.0.1']) expect(isPrivateAddress(a)).toBe(false);
+  });
+
+  it('uses the phone address behind Tailscale HTTPS, trusting the header only from this PC', () => {
+    const req = (remoteAddress, xff) => ({ socket: { remoteAddress }, headers: xff ? { 'x-forwarded-for': xff } : {} });
+    expect(clientAddress(req('127.0.0.1', '100.73.67.79'))).toBe('100.73.67.79');
+    expect(clientAddress(req('::1', '100.73.67.79, 127.0.0.1'))).toBe('100.73.67.79');
+    expect(clientAddress(req('127.0.0.1'))).toBe('127.0.0.1');
+    expect(clientAddress(req('10.75.182.40', '127.0.0.1'))).toBe('10.75.182.40');
   });
 
   it('streams live changes to open screens', async () => {
