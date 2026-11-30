@@ -1,0 +1,37 @@
+{
+  "name": "chit-fund-software",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chit fund management software for chit fund companies. Works offline.",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "desktop": "vite build && node electron/launch.cjs",
+    "desktop:prod": "vite build && node electron/launch.cjs",
+    "server": "node server/index.mjs",
+    "web": "vite --host",
+    "web:prod": "vite build && node server/index.mjs"
+  },
+  "dependencies": {
+    "@fontsource/google-sans": "5.3.2",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
+    "lucide-react": "1.72.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.5.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

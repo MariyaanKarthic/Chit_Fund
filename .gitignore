@@ -1,0 +1,17 @@
+node_modules
+dist
+# Office PC database and safety copies (personal financial data)
+data/
+
+# Local / private — never pushed
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+screenshots/
+.codegraph/
+.claude/settings.local.json
+tsconfig.tsbuildinfo
+dist-electron/
+release/

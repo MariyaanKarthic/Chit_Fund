@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="512" height="512">
+  <title>Nila Chit icon</title>
+  <defs>
+    <mask id="cr" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect width="200" height="200" fill="#fff"/><circle cx="130" cy="92" r="62" fill="#000"/>
+    </mask>
+    <g id="note">
+      <rect width="44" height="90" rx="5" fill="#FFFFFF" stroke="#222222" stroke-width="3.5"/>
+      <rect x="7" y="7" width="30" height="76" rx="2" fill="none" stroke="#FF5A5F" stroke-width="1.6"/>
+      <circle cx="22" cy="45" r="10" fill="#FF5A5F"/>
+      <path d="M17 39.5H27M17 43.5H27M20 39.5C25.5 39.5 25.5 47.5 20 47.5H17.5L25.5 52.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <use xlink:href="#note" href="#note" transform="rotate(-8 118 150) translate(98 69) scale(.9)"/>
+  <use xlink:href="#note" href="#note" transform="rotate(12 118 150) translate(98 69) scale(.9)"/>
+  <use xlink:href="#note" href="#note" transform="rotate(32 118 150) translate(98 69) scale(.9)"/>
+  <circle cx="100" cy="100" r="72" fill="#FF5A5F" mask="url(#cr)"/>
+</svg>
