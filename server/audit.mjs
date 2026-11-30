@@ -49,6 +49,7 @@ export function describeOp({ getRow, op: o, before, result }) {
 
   switch (o.op) {
     case 'addPayment': {
+      if (before?.row) return null; // the same phone receipt sent again: already recorded
       const p = result;
       return { module: 'collections', action: 'receipt.created', description: `Receipt ${p.receiptNo} recorded for ${member(p.memberId)} in ${group(p.groupId)} (month ${p.month}, ${inr(p.amount + (p.lateFee || 0))})`, detail: { receiptNo: p.receiptNo, paymentId: p.id, memberId: p.memberId, groupId: p.groupId, month: p.month, amount: p.amount, lateFee: p.lateFee, mode: p.mode, paidOn: p.paidOn } };
     }

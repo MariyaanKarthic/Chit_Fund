@@ -181,6 +181,18 @@ describe('payouts, files and groups can be edited or removed safely', () => {
     expect(store.snapshot().tables.payments).toHaveLength(0);
   });
 
+  it('saves a receipt from a phone only once, even when it is sent again', () => {
+    const { group, member } = seed(store);
+    const payment = { groupId: group.id, memberId: member.id, month: 1, amount: 6400, lateFee: 0, paidOn: '2026-09-05', mode: 'cash', reference: '', note: '', clientRef: 'phone-abc-1' };
+    const first = store.runOps([{ op: 'addPayment', payment }]).result[0];
+    const again = store.runOps([{ op: 'addPayment', payment }]).result[0];
+    expect(again).toMatchObject({ id: first.id, receiptNo: first.receiptNo });
+    expect(store.snapshot().tables.payments).toHaveLength(1);
+    expect(store.auditList({ module: 'collections' }).filter((e) => e.action === 'receipt.created')).toHaveLength(1);
+    const other = store.runOps([{ op: 'addPayment', payment: { ...payment, clientRef: 'phone-abc-2' } }]).result[0];
+    expect(other.receiptNo).not.toBe(first.receiptNo);
+  });
+
   it('renames an attached file and keeps its extension and content', () => {
     const { pay } = seed(store);
     const p = store.runOps([pay(1, 100)]).result[0];

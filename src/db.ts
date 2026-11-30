@@ -61,6 +61,27 @@ export interface Payment {
   payoutId?: number; // set when this was deducted from a payout
   createdAt: number;
   editedAt?: number; // last time the admin edited it
+  /** Set on receipts entered on a phone while offline: lets the office PC ignore the same receipt sent twice. */
+  clientRef?: string;
+  /** Only on this phone: entered offline, not yet saved on the office PC (receiptNo is PENDING-n). */
+  pending?: boolean;
+}
+
+/**
+ * A receipt entered on this phone while the office PC could not be reached. Kept only on this device
+ * until it is sent; the office PC then gives it its real receipt number.
+ */
+export interface OutboxEntry {
+  id?: number;
+  tempNo: string; // PENDING-1
+  /** One receipt, or this month + an advance for the next month (saved together). */
+  payments: Omit<Payment, 'id' | 'receiptNo'>[];
+  /** Files attached to the first receipt. */
+  files: { name: string; type: string; blob: Blob }[];
+  /** waiting: sent automatically · review: looks like a double entry, the admin decides · failed: the office PC refused it */
+  status: 'waiting' | 'review' | 'failed';
+  problem?: string;
+  createdAt: number;
 }
 
 /** Money paid out for a month: to the winning member, or to the organiser in the organiser month. */
@@ -121,6 +142,7 @@ export const db = new Dexie('chit-fund') as Dexie & {
   counters: EntityTable<{ name: string; value: number }, 'name'>;
   settings: EntityTable<CompanySettings, 'key'>;
   attachments: EntityTable<Attachment, 'id'>;
+  outbox: EntityTable<OutboxEntry, 'id'>;
 };
 
 db.version(1).stores({
@@ -176,6 +198,19 @@ db.version(6).stores({
   counters: 'name',
   settings: 'key',
   attachments: '++id, paymentId, payoutId, createdAt',
+});
+
+// Version 7: receipts entered on a phone while the office PC could not be reached.
+db.version(7).stores({
+  groups: '++id, name, createdAt',
+  members: '++id, groupId, contactId, name, phone, ticketNo, sortOrder',
+  contacts: '++id, name, phone, email, sortOrder',
+  payments: '++id, groupId, memberId, month, paidOn, receiptNo, payoutId, [groupId+month]',
+  payouts: '++id, groupId, memberId, month, paidOn, [groupId+month]',
+  counters: 'name',
+  settings: 'key',
+  attachments: '++id, paymentId, payoutId, createdAt',
+  outbox: '++id, createdAt',
 });
 
 /** Order for new rows: after everything already there. */

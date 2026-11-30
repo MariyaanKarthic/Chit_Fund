@@ -96,13 +96,13 @@ export function StartingScreen() {
   );
 }
 
-/** Shown while the office PC cannot be reached: the screen still shows the last data, saving is blocked. */
+/** Shown while the office PC cannot be reached: the last data is shown; receipts can still be entered (kept on this phone). */
 export function ConnectionBanner({ state }: { state: ConnectionState }) {
   if (state !== 'offline') return null;
   return (
     <div className="conn-banner" role="alert">
       <ServerCrash size={18} aria-hidden />
-      <span><strong>Not connected to the office PC.</strong> You are seeing the last data received. Saving is turned off until the connection is back; it reconnects by itself.</span>
+      <span><strong>Not connected to the office PC.</strong> You are seeing the last data received. You can still record receipts: they are kept on this phone and sent by themselves when the connection is back. Other changes need the connection.</span>
     </div>
   );
 }

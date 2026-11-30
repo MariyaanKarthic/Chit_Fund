@@ -187,6 +187,13 @@ export function openStore(file = ':memory:') {
 
     /** New payment with the next receipt number (R-000001, never reused). */
     addPayment: ({ payment }) => {
+      // A receipt entered on a phone while the office PC could not be reached may be sent more than once
+      // (e.g. the answer was lost on the way back): the same clientRef returns the receipt already saved.
+      const clientRef = typeof payment.clientRef === 'string' && payment.clientRef ? payment.clientRef.slice(0, 80) : undefined;
+      if (clientRef) {
+        const saved = allRows('payments').find((p) => p.clientRef === clientRef);
+        if (saved) return saved;
+      }
       requireRow('members', payment.memberId, 'Member');
       const receiptNo = `R-${pad6(counterNext('receipt'))}`;
       return writeRow('payments', { ...payment, id: undefined, receiptNo, createdAt: payment.createdAt ?? Date.now() });
@@ -437,6 +444,10 @@ export function openStore(file = ':memory:') {
   function rowsBefore(o) {
     const t = o.table;
     switch (o.op) {
+      case 'addPayment': {
+        const ref = o.payment?.clientRef;
+        return { row: ref ? allRows('payments').find((p) => p.clientRef === ref) : undefined };
+      }
       case 'updatePayment':
       case 'deletePayment': {
         const row = getRow('payments', o.id);

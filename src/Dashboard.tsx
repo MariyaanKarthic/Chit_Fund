@@ -34,6 +34,15 @@ function groupNow(d: FullGroupData, today: string) {
   return { month, running, row, due, collected, payout, dates: running ? monthDates(d.group.startDate, month) : undefined };
 }
 
+/** Group to open for "New payout": the first running group whose payout for this month is not recorded yet. */
+export function payoutTarget(all: FullGroupData[], today: string): number | undefined {
+  const due = all.find((d) => {
+    const g = groupNow(d, today);
+    return g.running && !g.payout;
+  });
+  return due?.group.id ?? all[0]?.group.id;
+}
+
 /** The opening page: the whole business at a glance. */
 export default function Dashboard({ nav }: { nav: DashboardNav }) {
   const all = useGroupsData();

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { askConfirm, showAlert } from './alerts';
-import { Calendar, CalendarDays, Camera, Crown, Eye, FileText, HandCoins, History as HistoryIcon, IndianRupee, LayoutDashboard, Trophy, Upload, UserPlus, ChartColumn, CirclePlus, Layers, Menu, PanelLeftClose, PanelLeftOpen, Pencil, Settings, Trash2, Users, Wallet, X, type LucideIcon } from 'lucide-react';
-import Dashboard from './Dashboard';
+import { Calendar, CalendarDays, Camera, Crown, Eye, FileText, HandCoins, History as HistoryIcon, IndianRupee, LayoutDashboard, Trophy, Upload, UserPlus, ChartColumn, CirclePlus, Layers, Menu, PanelLeftClose, Receipt, PanelLeftOpen, Pencil, Settings, Trash2, Users, Wallet, X, type LucideIcon } from 'lucide-react';
+import Dashboard, { payoutTarget } from './Dashboard';
+import OutboxBanner from './OutboxBanner';
+import SyncButton from './SyncButton';
 import MemberReceipts from './MemberReceipts';
 import { HistoryButton, HistoryPage } from './History';
 import { chitMonthOn } from './engine/collections';
@@ -99,10 +101,17 @@ export default function App() {
   const conn = useConnection();
   if (conn === 'starting') return <StartingScreen />;
   if (conn === 'setup') return <SetupScreen />;
-  if (conn === 'login') return <LoginScreen />;
+  if (conn === 'login')
+    return (
+      <>
+        <OutboxBanner />
+        <LoginScreen />
+      </>
+    );
   return (
     <>
       <ConnectionBanner state={conn} />
+      <OutboxBanner />
       <Notices />
       <Workspace />
     </>
@@ -140,6 +149,7 @@ function Workspace() {
         </button>
         <img className="mobile-bar-logo" src="./brand/nila-chit-icon.svg" alt="Nila Chit" width={28} height={28} />
         <span className="mobile-bar-title">{activeLabel}</span>
+        <SyncButton variant="bar" />
       </header>
       <div className={`drawer-backdrop ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden />
       <aside id="main-menu" className={`sidebar ${menuOpen ? 'open' : ''}`} aria-label="Main menu">
@@ -182,6 +192,11 @@ function Workspace() {
             </button>
           ))}
         </nav>
+        {!mobile && (
+          <div className="sidebar-foot">
+            <SyncButton variant="side" />
+          </div>
+        )}
       </aside>
       <main className="main">
         {view.page === 'dashboard' && (
@@ -237,7 +252,41 @@ function Workspace() {
         {view.page === 'reports' && <ReportsPage key={`${view.report}-${view.contactId}`} initialReport={view.report} initialContactId={view.contactId} />}
         {view.page === 'settings' && <SettingsPage />}
       </main>
+      {mobile && <BottomNav view={view} go={(v) => { setView(v); window.scrollTo(0, 0); }} />}
     </div>
+  );
+}
+
+/** Phones: the Dashboard's quick actions as a bar fixed at the bottom of every page. */
+function BottomNav({ view, go }: { view: View; go: (v: View) => void }) {
+  const all = useGroupsData();
+  const items: { key: string; label: string; icon: LucideIcon; primary?: boolean; active: boolean; onClick: () => void }[] = [
+    { key: 'receipt', label: 'Receipt', icon: Wallet, primary: true, active: view.page === 'collections' || view.page === 'receipts', onClick: () => go({ page: 'collections' }) },
+    {
+      key: 'payout',
+      label: 'Payout',
+      icon: Receipt,
+      active: view.page === 'group',
+      onClick: () => {
+        const id = all ? payoutTarget(all, todayIso()) : undefined;
+        if (id === undefined) return go({ page: 'new' });
+        lastGroupTab.set(id, 'payouts'); // open the group on its Payouts tab
+        go({ page: 'group', id });
+      },
+    },
+    { key: 'contact', label: 'Contact', icon: UserPlus, active: view.page === 'contacts', onClick: () => go({ page: 'contacts', add: true }) },
+    { key: 'group', label: 'Group', icon: CirclePlus, active: view.page === 'new', onClick: () => go({ page: 'new' }) },
+    { key: 'report', label: 'Report', icon: ChartColumn, active: view.page === 'reports', onClick: () => go({ page: 'reports' }) },
+  ];
+  return (
+    <nav className="bottom-nav" aria-label="Quick actions">
+      {items.map(({ key, label, icon: Icon, primary, active, onClick }) => (
+        <button key={key} type="button" className={`bottom-nav-item${primary ? ' primary' : ''}${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} onClick={onClick}>
+          <span className="bottom-nav-icon"><Icon size={22} strokeWidth={1.75} aria-hidden /></span>
+          <span className="bottom-nav-label">{label}</span>
+        </button>
+      ))}
+    </nav>
   );
 }
 
